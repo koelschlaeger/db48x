@@ -69,6 +69,7 @@ uint              tests::key_delay_time     = 0;
 uint              tests::refresh_delay_time = 20;
 uint              tests::image_wait_time    = 500;
 cstring           tests::dump_on_fail       = nullptr;
+cstring           tests::keymap_file        = nullptr;
 std::string       tests::testing_path       = ".";
 bool              tests::running            = false;
 bool              tests::simulate_typing    = false;
@@ -105,6 +106,7 @@ TESTS(demo_ui,          "Demo of DB48X user interface");
 TESTS(demo_math,        "Demo of DB48X math capabilities");
 TESTS(demo_pgm,         "Demo of DB48X programming");
 TESTS(shifts,           "Shift logic");
+TESTS(r47,              "R47 keyboard layout");
 TESTS(keyboard,         "Keyboard entry");
 TESTS(types,            "Data types");
 TESTS(editor,           "Editor operations");
@@ -239,6 +241,7 @@ int tests::run(uint onlyCurrent)
     else
     {
         shift_logic();
+        r47_keyboard();
         keyboard_entry();
         data_types();
         editor_operations();
@@ -800,6 +803,79 @@ void tests::shift_logic()
         .test(CLEAR, "'StandardKey' 34 ASN 'KeyMap' PGDIR "
               "{ UserMode UserModeLock } Purge", ENTER)
         .noerror();
+}
+
+
+void tests::r47_keyboard()
+// ----------------------------------------------------------------------------
+//   Test the R47 keymap, with the key codes sent by the R47 keymap.bin
+// ----------------------------------------------------------------------------
+{
+    BEGIN(r47);
+
+    step("Load the R47 keymap")
+        .load_keymap("config/r47.48k");
+
+    step("Alpha letters follow the R47 keyboard")
+        .test(CLEAR, ALPHA,
+              SIGMA, SQRT, INV, COS, LOG, LN,
+              STO, RCL, RDN, SIN, SWAP, CHS, EEX,
+              KEY7, KEY8, KEY9, DIV, KEY4, KEY5, KEY6, MUL,
+              KEY1, KEY2, KEY3, SUB, KEY0)
+        .editor("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    step("f in alpha types lowercase letters")
+        .test(CLEAR, ALPHA, SHIFT, SIGMA, SHIFT, SQRT, SHIFT, COS)
+        .editor("abd");
+    step("g in alpha types the R47 symbols")
+        .test(CLEAR, ALPHA, TAN, SQRT, TAN, INV)
+        .editor("√!");
+
+    step("f XEQ selects alpha mode")
+        .test(CLEAR, NOSHIFT, SHIFT, XEQ)
+        .alpha(true)
+        .test(SIGMA)
+        .editor("A");
+    step("g selects the right shift")
+        .test(CLEAR, NOSHIFT, TAN)
+        .shift(false)
+        .xshift(true);
+    step("g again cancels the right shift, as on the R47")
+        .test(TAN)
+        .shift(false)
+        .xshift(false);
+    step("f toggles the left shift, as on the R47")
+        .test(CLEAR, NOSHIFT, SHIFT)
+        .shift(true)
+        .xshift(false)
+        .test(SHIFT)
+        .shift(false)
+        .xshift(false);
+    step("g then f selects the left shift")
+        .test(TAN, SHIFT)
+        .shift(true)
+        .xshift(false)
+        .test(SHIFT)
+        .shift(false);
+    step("f then g selects the right shift")
+        .test(SHIFT, TAN)
+        .shift(false)
+        .xshift(true)
+        .test(TAN)
+        .xshift(false);
+    step("g LOG is R→I")
+        .test(CLEAR, NOSHIFT, KEY3, DOT, ENTER, TAN, LOG)
+        .expect("3");
+
+    step("Restore the DB48X keymap")
+        .load_keymap("config/db48x.48k")
+        .test(CLEAR, NOSHIFT, SHIFT, SHIFT)
+        .shift(false)
+        .xshift(true)
+        .test(SHIFT)
+        .xshift(false)
+        .test(CLEAR, ALPHA, SQRT)
+        .editor("C")
+        .test(CLEAR, NOSHIFT);
 }
 
 
@@ -18900,6 +18976,20 @@ tests &tests::clear(uint extrawait)
     nokeys(extrawait);
     rpl_command(CLEAR, extrawait);
     noerror(extrawait);
+    return *this;
+}
+
+
+tests &tests::load_keymap(cstring file)
+// ----------------------------------------------------------------------------
+//   Load a keymap file on the RPL thread
+// ----------------------------------------------------------------------------
+{
+    flush();
+    nokeys();
+    keymap_file = file;
+    rpl_command(LOAD_KEYMAP);
+    noerror();
     return *this;
 }
 

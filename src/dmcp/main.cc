@@ -55,6 +55,10 @@
 #include <cstdlib>
 #include <cstring>
 
+#ifndef DEFAULT_KEYMAP
+#define DEFAULT_KEYMAP "config/db48x.48k"
+#endif // DEFAULT_KEYMAP
+
 using std::max;
 using std::min;
 
@@ -350,7 +354,7 @@ bool load_saved_keymap(cstring name)
     }
     else
     {
-        strncpy(keymap_name, "config/db48x.48k", sizeof(keymap_name));
+        strncpy(keymap_name, DEFAULT_KEYMAP, sizeof(keymap_name));
         isdefault = true;
     }
 
@@ -795,6 +799,11 @@ void process_test_commands()
     else if (test_command == tests::START_TEST)
     {
         program::read_battery();
+    }
+    else if (test_command == tests::LOAD_KEYMAP)
+    {
+        record(tests_rpl, "Loading keymap %s", tests::keymap_file);
+        ui.load_keymap(tests::keymap_file);
     }
     if (!ui.showing_graphics())
         redraw_lcd(true);

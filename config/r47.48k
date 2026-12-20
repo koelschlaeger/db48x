@@ -1,0 +1,147 @@
+@ DB48X key bindings for the SwissMicros R47 keyboard.
+@ An unquoted @ character starts a comment.
+@ A comment ends with the next newline.
+
+@ See "Keyboard interaction" in the Help / Documentation.
+@ See config/db48x.48k for the general format of this file.
+
+@ This layout requires the R47 keymap.bin built from
+@ keymap_utils/keymaps/r47/keymap.txt (keymap name DBR47).
+@ Entries are indexed by the key code that keymap sends, not by the
+@ position of the key, so the order below is not the keyboard order:
+@
+@  1 = x²       2 = 1/x      3 = √x       4 = LOG      5 = LN       6 = XEQ
+@  7 = STO      8 = RCL      9 = R↓      10 = DRG     11 = yˣ      12 = g
+@ 13 = ENTER   14 = x⇄y     15 = CHS     16 = EEX     17 = ←
+@ 18 = ▲       19 = 7       20 = 8       21 = 9       22 = ÷
+@ 23 = ▼       24 = 4       25 = 5       26 = 6       27 = ×
+@ 28 = f       29 = 1       30 = 2       31 = 3       32 = -
+@ 33 = EXIT    34 = 0       35 = .       36 = R/S     37 = +
+@
+@ The f key is the DB48X shift key: f once is the left shift (yellow),
+@ f twice is the right shift (blue), and a long press on f toggles alpha.
+@ The f and g keys toggle the left (yellow) and right (blue) shifts.
+@ Keys bound unshifted to UILeftShift or UIRightShift act as shift keys.
+@
+@ Some keys are handled directly by the firmware and ignore these bindings:
+@ ENTER, ← and EXIT when editing, f ENTER (alpha), the arrows when editing
+@ (▲ and ▼ move left and right, f ▲ and f ▼ move up and down one line),
+@ XEQ when editing (algebraic entry), f R/S when editing (« »).
+
+
+@ PLANE 0: Unshifted.
+[
+sq		inv		sqrt		log10		ln		UIAlgebraic
+Store		Recall		UnRot		AnglesMenu	pow		UIRightShift
+Duplicate	Swap		neg		Cycle		Drop
+StackEditor	"7"		"8"		"9"		/
+Edit		"4"		"5"		"6"		*
+UILeftShift	"1"		"2"		"3"		-
+UIExit		"0"		UIDecimal	Run		+
+]
+
+@ PLANE 1: f (left shift).
+@ f ▲ and f ▼ page through menus on the R47. The menu paging commands
+@ cannot be named in a keymap file, so they keep the DB48X bindings here.
+[
+"ⅈ"		x!		"1∡90°"	exp10		exp		UIAlpha
+abs		%		"π"		ToggleUserMode	xroot		UIRightShift
+UIAlpha		LastArg		DisplayModesMenu UnitsMenu	Undo
+EditorHistory	sin		cos		tan		StatisticsMenu
+EditMenu	BasesMenu	NumbersMenu	MatrixMenu	EquationsMenu
+UIRightShift	ModesMenu	UnitsConversionsMenu FlagsMenu	ProbabilitiesMenu
+PowerOffWithImage LastMenu	Show		ProgramMenu	Catalog
+]
+
+@ PLANE 2: g (right shift).
+@ Slots without an R47 legend in DB48X hold DB48X-only functions:
+@ g XEQ = ToolsMenu, g ▼ = MainMenu, g 4 = [ ], g 1 = { }.
+[
+→Rectangular	→HMS		→Polar		R→I		"#"		ToolsMenu
+"∡"		%Change		Rot		AssignKey	HMS→		UINoShift
+ComplexMenu	StackMenu	CircularMenu	PowersMenu	ClearThingsMenu
+VariablesMenu	asin		acos		atan		PlotMenu
+MainMenu	"[	]"		RealMenu	MathMenu	SolverMenu
+UINoShift	"{	}"		TimeMenu	TextMenu	FinanceSolverMenu
+SystemSetup	IOMenu		FractionsMenu	LoopsMenu	ConstantsMenu
+]
+
+@ PLANE 3: Uppercase alpha, as printed on the R47 keys.
+[
+"A"		"C"		"B"		"E"		"F"		"_"
+"G"		"H"		"I"		"J"		"D"		UIRightShift
+UIEnter		"K"		"L"		"M"		UIBackspace
+UILeft		"N"		"O"		"P"		"Q"
+UIRight		"R"		"S"		"T"		"U"
+UILeftShift	"V"		"W"		"X"		"Y"
+UIExit		"Z"		","		"?"		" "
+]
+
+@ PLANE 4: Uppercase alpha, f (R47 f legends in alpha mode).
+[
+"a"		"c"		"b"		"e"		"f"		"α"
+"g"		"h"		"i"		"j"		"d"		UIRightShift
+UILowercase	"k"		"l"		"m"		UIDelete
+UILeft		"n"		"o"		"p"		"q"
+UIRight		"r"		"s"		"t"		"u"
+UIRightShift	"v"		"w"		"x"		"y"
+PowerOffWithImage "z"		";"		":"		CharactersMenu
+]
+
+@ PLANE 5: Uppercase alpha, g (R47 g legends in alpha mode).
+[
+"ⅈ"		"!"		"√"		"ℯ"		"#"		"ω"
+"|"		"Δ"		"π"		"∡"		"^"		UINoShift
+"
+"		"⇄"		"±"		"⁳"		UIDelete
+"↑"		"7"		"8"		"9"		"÷"
+"↓"		"4"		"5"		"6"		"×"
+UINoShift	"1"		"2"		"3"		"-"
+ScreenCapture	"0"		"."		"/"		"+"
+]
+
+@ PLANE 6: Lowercase alpha.
+[
+"a"		"c"		"b"		"e"		"f"		"_"
+"g"		"h"		"i"		"j"		"d"		UIRightShift
+UIEnter		"k"		"l"		"m"		UIBackspace
+UILeft		"n"		"o"		"p"		"q"
+UIRight		"r"		"s"		"t"		"u"
+UILeftShift	"v"		"w"		"x"		"y"
+UIExit		"z"		","		"?"		" "
+]
+
+@ PLANE 7: Lowercase alpha, f.
+@ No R47 legend: DB48X symbols, as on the DB48X keyboard.
+[
+"Σ"		"^"		"√"		"∂"		"σ"		"("
+"▶"		"%"		"π"		"<"		"="		UIRightShift
+UINoAlpha	"⇄"		"±"		"∡"		UIDelete
+UILeft		"7"		"8"		"9"		"÷"
+UIRight		"4"		"5"		"6"		"×"
+UIRightShift	"1"		"2"		"3"		"-"
+PowerOffWithImage "0"		"."		">"		"+"
+]
+
+@ PLANE 8: Lowercase alpha, g.
+@ No R47 legend: DB48X symbols, as on the DB48X keyboard.
+[
+"∏"		"∆"		"↑"		"μ"		"θ"		"''"
+"→"		"←"		"↓"		"≤"		"≠"		UINoShift
+"
+"		"~"		"°"		"ε"		"≥"
+UIUp		"?"		"∫"		"["		"/"
+UIDown		"#"		"∞"		"|"		"*"
+UINoShift	"&"		"@"		"$"		"…"
+PowerOffWithImage ";"		"·"		"{	}"	"!"
+]
+
+@ OPTIONS
+@ "AlphaKeys": in alpha mode, keys type the text of the alpha planes above
+@ (or run their command), instead of using the DM42 letter positions.
+@ "ToggleShifts": f toggles the left shift, as on the R47, instead of cycling
+@ through the left and right shifts.
+[
+"AlphaKeys"
+"ToggleShifts"
+]

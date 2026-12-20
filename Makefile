@@ -14,6 +14,7 @@
 ##    make dm42           : Build for SwissMicros DM42
 ##    make dm42n          : Build for SwissMicros DM42n (called db50x)
 ##    make dm32           : Build for SwissMicros DM32 (called db50x)
+##    make r47            : Build for SwissMicros R47 (DM42n with R47 keys)
 ##    make android        : Build Android App Bundle for Google Play
 ##    make android-install: Install DB48x APK to connected Android device
 ##    make color-dm32-android-install: Install DB50x APK to connected Android device
@@ -77,7 +78,7 @@ TARGET ?= release
 # Build kind: fw, sim, android or wasm
 KIND ?=
 
-# Calculator model: dm32, dm42 or dm42n
+# Calculator model: dm32, dm42, dm42n or r47
 MODEL ?= dm42
 
 # Platform: dmcp
@@ -105,6 +106,7 @@ MOUNTBASE_Linux = /run/media/$(USER)
 DISK_NAME_dm32  ?= DM32
 DISK_NAME_dm42  ?= DM42
 DISK_NAME_dm42n ?= DM42N
+DISK_NAME_r47   ?= DM42N
 
 # Host tools (built via recursive make; each tool has its own Makefile)
 TTF2FONT = tools/ttf2font/ttf2font
@@ -272,6 +274,8 @@ DEFINES_dm42n = DM42N					\
 		CONFIG_FIXED_BASED_OBJECTS		\
 		DEOPTIMIZE_CATALOG			\
 		MEMORY=500
+DEFINES_r47 =	$(DEFINES_dm42n)				\
+		R47
 DEFINES_sim =	SIMULATOR				\
 		USE_QT					\
 		__packed=""				\
@@ -337,6 +341,7 @@ CXXFLAGS_fw = -Wa,-adhlns=$@.lst
 dm42:		dm42-fw-$(TARGET)
 dm32:		dm32-fw-$(TARGET)
 dm42n:		dm42n-fw-$(TARGET)
+r47:		r47-fw-$(TARGET)
 sim:		sim-$(TARGET)
 android:	android-$(TARGET)
 wasm:		wasm-$(TARGET)
@@ -379,6 +384,8 @@ dm32-%:
 	$(PRINT_COMMAND) $(MAKE) $* MODEL=dm32 NAME=db50x SDK=dmcp5
 dm42n-%:
 	$(PRINT_COMMAND) $(MAKE) $* MODEL=dm42n NAME=db50x SDK=dmcp5
+r47-%:
+	$(PRINT_COMMAND) $(MAKE) $* MODEL=r47 NAME=db50x SDK=dmcp5
 
 
 # ------------------------------------------------------------------------------
@@ -400,7 +407,11 @@ clangdb-%: .ALWAYS
 # Generated sources: fonts, decimals, version (after .recurse so tools exist)
 # ------------------------------------------------------------------------------
 
-MENUS_TREE   = doc/8-menus-tree-$(if $(filter dm42n,$(MODEL)),dm42,$(MODEL)).md
+MENUS_TREE   = doc/8-menus-tree-$(MENUS_TREE_$(MODEL)).md
+MENUS_TREE_dm42  = dm42
+MENUS_TREE_dm42n = dm42
+MENUS_TREE_dm32  = dm32
+MENUS_TREE_r47   = dm42
 HELP_SOURCES = $(filter-out doc/8-menus-tree-%.md,$(wildcard doc/*.md doc/calc-help/*.md doc/commands/*.md)) $(MENUS_TREE)
 PRODUCT_NAME = $(shell echo $(NAME) | tr "[:lower:]" "[:upper:]")
 PRODUCT_MACHINE = $(if $(filter dm42n,$(MODEL)),DM42n,$(shell echo $(MODEL) | tr "[:lower:]" "[:upper:]"))
@@ -791,12 +802,17 @@ TAR_FILES = $(PGM_FILE)					\
 	    $(QSPI_BIN)					\
 	    $(TAR_EXTRA_FILES)
 TAR_EXTRA_FILES=	   				\
-	    keymap.bin					\
 	    help/$(NAME).md help/$(NAME).idx		\
 	    help/*.bmp help/*/*.bmp			\
 	    state/*.48[sSbB]				\
-	    config/*.csv config/*.48k config/*.cfg	\
+	    config/*.csv config/*.48k			\
 	    library/*.48[sSbB] library/*/*.48[sSbB]
+
+# The DMCP keymap and default DB48X keymap, taken from another directory if needed
+TAR_KEYMAP_FILES = keymap.bin config/keymap.cfg
+TAR_KEYMAP_DIR = $(TAR_KEYMAP_DIR_$(MODEL))
+TAR_KEYMAP_DIR_r47 = keymap_utils/keymaps/r47
+TAR_KEYMAP = $(TAR_KEYMAP_DIR:%=-C %) $(TAR_KEYMAP_FILES)
 
 PRINT_INSTALL=$(PRINT_COMMAND) $(INFO) "[INSTALL]" "$(NAME) => $(MOUNTPOINT)/" $(COLOR_FILTER);
 PRINT_PACKAGE=$(PRINT_COMMAND) $(INFO) "[PACKAGE]" "$(NAME)-$(VERSION)" $(COLOR_FILTER);
@@ -804,7 +820,7 @@ PRINT_PACKAGE=$(PRINT_COMMAND) $(INFO) "[PACKAGE]" "$(NAME)-$(VERSION)" $(COLOR_
 fwinstall:
 	$(PRINT_COMMAND) $(MAKE) MAKEFLAGS=-Onone RECURSE=.build do-fwinstall $(COLOR_FILTER)
 do-fwinstall: $(TAR_FILES)
-	$(PRINT_INSTALL) $(TAR) cf - $(TAR_OPTS) $(TAR_FILES) | $(TAR) xvf - -C $(MOUNTPOINT)
+	$(PRINT_INSTALL) $(TAR) cf - $(TAR_OPTS) $(TAR_FILES) $(TAR_KEYMAP) | $(TAR) xvf - -C $(MOUNTPOINT)
 	$(PRINT_COMMAND) $(INFO) "[SYNC]" "$(MOUNTPOINT)" ; $(SYNC)  $(COLOR_FILTER)
 	$(PRINT_COMMAND) $(INFO) "[EJECT]" "$(MOUNTPOINT)"; $(EJECT) $(COLOR_FILTER)
 	$(PRINT_COMMAND) $(INFO) "[INSTALLED]" "$(VERSION)"          $(COLOR_FILTER)
@@ -812,7 +828,7 @@ do-fwinstall: $(TAR_FILES)
 fwdist:
 	$(PRINT_COMMAND) $(MAKE) MAKEFLAGS=-Onone RECURSE=.build do-fwdist $(COLOR_FILTER)
 do-fwdist: $(TAR_FILES)
-	$(PRINT_PACKAGE) tar cvfz $(NAME)-v$(VERSION).tgz $(TAR_OPTS) $(TAR_FILES)
+	$(PRINT_PACKAGE) tar cvfz $(NAME)-v$(VERSION).tgz $(TAR_OPTS) $(TAR_FILES) $(TAR_KEYMAP)
 	$(PRINT_COMMAND) $(INFO) "[PACKAGED]" "$(NAME)-$(VERSION)" $(COLOR_FILTER)
 
 else

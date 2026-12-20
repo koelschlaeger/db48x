@@ -171,6 +171,8 @@ user_interface::user_interface()
       doubleRelease(false),
       batteryLow(false),
       keymap(),
+      alphaKeymap(false),
+      toggleShifts(false),
       helpfile(),
       validate_input()
 {
@@ -5495,6 +5497,12 @@ bool user_interface::handle_shifts(int &key, bool talpha)
             shift = false;
             xshift = false;
         }
+        else if (toggleShifts)
+        {
+            // Like f on the R47: toggle the left shift, cancel the right one
+            xshift = false;
+            shift = !shift;
+        }
         else
         {
             if (xshift)
@@ -6083,21 +6091,37 @@ bool user_interface::handle_alpha(int key)
         '_',  ';',  U'·', '{',  '!'
     };
 
-    // Special case: + in alpha mode shows the catalog
-    if (key == KEY_ADD && !shift && !xshift)
+    unicode c = 0;
+    if (alphaKeymap && alpha && !hex)
     {
-        object_p cat = command::static_object(menu::ID_Catalog);
-        cat->evaluate();
-        return true;
+        // The keymap alpha planes define what alpha keys do, e.g. on the R47
+        object_p obj = object_for_key(key);
+        text_p   txt = obj ? obj->as<text>() : nullptr;
+        if (!txt)
+            return false;       // Commands are run by handle_functions
+        size_t len = 0;
+        utf8   val = txt->value(&len);
+        if (!len || utf8_next(val, 0, len) != len)
+            return false;       // Longer text inserted by handle_functions
+        c = utf8_codepoint(val);
     }
+    else
+    {
+        // Special case: + in alpha mode shows the catalog
+        if (key == KEY_ADD && !shift && !xshift)
+        {
+            object_p cat = command::static_object(menu::ID_Catalog);
+            cat->evaluate();
+            return true;
+        }
 
-    key--;
-    unicode c =
-        hex       ? upper[key]    :
-        xshift    ? xshifted[key] :
-        shift     ? shifted[key]  :
-        lowercase ? lower[key]    :
-        upper[key];
+        key--;
+        c = hex       ? upper[key]    :
+            xshift    ? xshifted[key] :
+            shift     ? shifted[key]  :
+            lowercase ? lower[key]    :
+            upper[key];
+    }
     if (~searching)
     {
         if (!do_search(c))
@@ -6713,6 +6737,32 @@ bool user_interface::load_keymap(cstring name)
     if (result)
     {
         keymap = result;
+        alphaKeymap = false;
+        toggleShifts = false;
+
+        // Options after the key planes, e.g. [ "AlphaKeys" ]
+        uint planes = NUM_PLANES * 3;
+        while (object_p opts = result->at(planes++))
+        {
+            if (list_p options = opts->as<list>())
+            {
+                for (object_p opt : *options)
+                {
+                    if (text_p txt = opt->as<text>())
+                    {
+                        size_t len = 0;
+                        utf8   val = txt->value(&len);
+                        if (len == 9 && !memcmp(val, "AlphaKeys", 9))
+                            alphaKeymap = true;
+                        else if (len == 12 && !memcmp(val, "ToggleShifts", 12))
+                            toggleShifts = true;
+                        else
+                            record(keymap_warning, "%s: unknown option %t",
+                                   name, opt);
+                    }
+                }
+            }
+        }
         help_keymap_generation++;
 #if SIMULATOR
         ui_load_keymap(name);

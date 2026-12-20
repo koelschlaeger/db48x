@@ -352,6 +352,8 @@ protected:
 protected:
     // Key mappings
     list_p   keymap;
+    bool     alphaKeymap;       // Alpha keys type the keymap alpha planes
+    bool     toggleShifts;      // Shift key toggles, as f does on the R47
     object_p function[NUM_PLANES][NUM_SOFTKEYS];
     cstring  menuLabel[NUM_PLANES][NUM_SOFTKEYS];
     uint16_t menuMarker[NUM_PLANES][NUM_SOFTKEYS];

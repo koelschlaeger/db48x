@@ -64,6 +64,7 @@ struct tests
     // Individual test categories
     void reset_settings();
     void shift_logic();
+    void r47_keyboard();
     void keyboard_entry();
     void data_types();
     void editor_operations();
@@ -256,6 +257,7 @@ struct tests
         EXIT_PGM   = 106,       // Exiting program
         SAVE_PGM   = 107,       // Save program on the RPL thread
         START_TEST = 108,       // Start test (Synchronize battery)
+        LOAD_KEYMAP= 109,       // Load keymap file tests::keymap_file
 
         // Reaching a specific shift state
         NOSHIFT    = 110,       // Clear shifts
@@ -396,6 +398,7 @@ public:
     tests &clear(uint extrawait = 0);
     tests &keysync(uint extrawait = 0);
     tests &nokeys(uint extrawait = 0);
+    tests &load_keymap(cstring file);
     tests &refreshed(uint extrawait = 0);
     tests &screen_refreshed(uint extrawait = 0);
     tests &ready(uint extrawait = 0);
@@ -523,6 +526,7 @@ protected:
         EXIT_PGM   = 106,       // Exiting program
         SAVE_PGM   = 107,       // Save program on the RPL thread
         START_TEST = 108,       // Start test (Synchronize battery)
+        LOAD_KEYMAP= 109,       // Load keymap file tests::keymap_file
 
         // Reaching a specific shift state
         NOSHIFT    = 110,       // Clear shifts
@@ -547,6 +551,7 @@ protected:
     static uint          refresh_delay_time;
     static uint          image_wait_time;
     static cstring       dump_on_fail;
+    static cstring       keymap_file;
     static std::string   testing_path;
     static bool          running;
     static bool          simulate_typing;
