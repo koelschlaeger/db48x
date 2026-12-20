@@ -665,7 +665,7 @@ bool user_interface::key(int key, bool repeating, bool talpha)
         {
             if (key == KEY_EXIT || key == KEY_ENTER || key == KEY_BSP)
                 rt.clear_error();
-            else if (key == KEY_SHIFT)
+            else if (is_shift_key(key))
                 handle_shifts(key, talpha);
             else if (key)
                 beep(2200, 75);
@@ -689,7 +689,7 @@ bool user_interface::key(int key, bool repeating, bool talpha)
     if (rt.editing())
         update_mode();
 
-    if (!skey && last != KEY_SHIFT && !transalpha)
+    if (!skey && !is_shift_key(last) && !transalpha)
     {
         shift = false;
         xshift = false;
@@ -5192,7 +5192,7 @@ bool user_interface::handle_help(int &key)
     if (!showing_help())
     {
         // Exit if we are editing or entering digits
-        if (last == KEY_SHIFT || Stack.interactive)
+        if (is_shift_key(last) || Stack.interactive)
             return false;
 
         // Check if we have a long press, if so load corresponding help
@@ -5511,6 +5511,21 @@ bool user_interface::handle_shifts(int &key, bool talpha)
                 shift = true;
             }
             repeat = true;
+        }
+        consumed = true;
+    }
+    else if (object::id sk = shift_key(key))
+    {
+        // A key bound to a shift command is a shift key, like f and g on R47
+        if (sk == object::ID_UIRightShift)
+        {
+            shift = false;
+            xshift = !xshift;
+        }
+        else
+        {
+            xshift = false;
+            shift = !shift;
         }
         consumed = true;
     }
@@ -6761,6 +6776,44 @@ uint user_interface::key_for_position(object_p obj, uint *plane)
         pf     = 0;
     }
     return platform_keyid(rc, pf);
+}
+
+
+object::id user_interface::shift_key(int key)
+// ----------------------------------------------------------------------------
+//   Return the shift command bound to a key when unshifted, if any
+// ----------------------------------------------------------------------------
+//   Like C47 does for f and g, a key whose primary function is a shift
+//   command is handled as a shift key, and does not run a command.
+{
+    if (key <= 0 || key > NUM_KEYS || key == KEY_SHIFT)
+        return object::ID_object;
+
+    object_p obj = nullptr;
+    if (Settings.UserMode())
+        obj = assigned(platform_keyid(key, false, false,
+                                      alpha, lowercase, transalpha));
+    if (!obj && keymap)
+        if (object_p planeobj = keymap->at(NUM_PLANES * alpha_plane()))
+            if (list_p plane = planeobj->as_array_or_list())
+                obj = plane->at(key - 1);
+    if (obj)
+    {
+        if (object_p cmd = obj->as_quoted(object::ID_UIRightShift))
+            return cmd->type();
+        if (object_p cmd = obj->as_quoted(object::ID_UILeftShift))
+            return cmd->type();
+    }
+    return object::ID_object;
+}
+
+
+bool user_interface::is_shift_key(int key)
+// ----------------------------------------------------------------------------
+//   Check if a key acts as a shift key
+// ----------------------------------------------------------------------------
+{
+    return key == KEY_SHIFT || shift_key(key) != object::ID_object;
 }
 
 

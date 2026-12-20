@@ -776,6 +776,30 @@ void tests::shift_logic()
         .test(SHIFT, ENTER)
         .alpha(true)
         .lower(true);
+
+    step("Key bound to UIRightShift selects right shift")
+        .test(CLEAR, "UserModeLock UserMode 'UIRightShift' 34 ASN", ENTER)
+        .noerror()
+        .test(J)
+        .shift(false)
+        .xshift(true);
+    step("Shift key cycles from shift set by UIRightShift")
+        .test(SHIFT)
+        .shift(false)
+        .xshift(false);
+    step("Key bound to UILeftShift selects left shift")
+        .test("'UILeftShift' 34 ASN", ENTER)
+        .test(J)
+        .shift(true)
+        .xshift(false);
+    step("Next key clears shift set by UILeftShift")
+        .test(KEY1)
+        .shift(false)
+        .xshift(false);
+    step("Restore standard key and user mode")
+        .test(CLEAR, "'StandardKey' 34 ASN 'KeyMap' PGDIR "
+              "{ UserMode UserModeLock } Purge", ENTER)
+        .noerror();
 }
 
 
