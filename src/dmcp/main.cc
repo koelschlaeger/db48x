@@ -330,6 +330,11 @@ int db48x_is_beep_mute()
 }
 
 
+#if SIMULATOR
+cstring sim_keymap = nullptr;
+#endif // SIMULATOR
+
+
 bool load_saved_keymap(cstring name)
 // ----------------------------------------------------------------------------
 //   Load the default system state file
@@ -416,7 +421,11 @@ void program_init()
 
     // Check if we have a state file to load
     load_system_state();
+#if SIMULATOR
+    load_saved_keymap(sim_keymap);
+#else
     load_saved_keymap();
+#endif // SIMULATOR
 
     // Enable wakeup each minute (for clock update)
     SET_ST(STAT_CLK_WKUP_ENABLE);

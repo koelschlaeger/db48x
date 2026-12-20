@@ -5,5 +5,9 @@
         <file alias="legacy.png">keyboard-db48x-old.png</file>
         <file alias="db48x.png">keyboard-db48x.png</file>
         <file alias="true42.png">keyboard-dm42.png</file>
+        <file alias="r47.png">keyboard-r47.png</file>
+    </qresource>
+    <qresource prefix="/keymap">
+        <file alias="r47.kmap">../keymap_utils/keymaps/r47/keymap.bin</file>
     </qresource>
 </RCC>

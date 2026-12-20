@@ -815,6 +815,17 @@ void tests::r47_keyboard()
 
     step("Load the R47 keymap")
         .load_keymap("config/r47.48k");
+    step("Simulator keys send the codes of the R47 keymap.bin")
+        .check(ui_key_code(1) == KEY_SIGMA)
+        .check(ui_key_code(2) == KEY_SQRT)
+        .check(ui_key_code(3) == KEY_INV)
+        .check(ui_key_code(4) == KEY_COS)
+        .check(ui_key_code(11) == KEY_SHIFT)
+        .check(ui_key_code(12) == KEY_TAN)
+        .check(ui_key_code(18) == KEY_XEQ)
+        .check(ui_key_code(23) == KEY_UP)
+        .check(ui_key_code(28) == KEY_DOWN)
+        .check(ui_key_code(KEY_F1) == KEY_F1);
 
     step("Alpha letters follow the R47 keyboard")
         .test(CLEAR, ALPHA,
@@ -868,6 +879,8 @@ void tests::r47_keyboard()
 
     step("Restore the DB48X keymap")
         .load_keymap("config/db48x.48k")
+        .check(ui_key_code(2) == 2)
+        .check(ui_key_code(11) == 11)
         .test(CLEAR, NOSHIFT, SHIFT, SHIFT)
         .shift(false)
         .xshift(true)

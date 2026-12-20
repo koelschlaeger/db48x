@@ -101,6 +101,7 @@ int       ui_wrap_io(file_sel_fn callback,
                      void       *data,
                      bool        writing);
 void      ui_load_keymap(const char *path);
+int       ui_key_code(int position);
 
 // Clipboard (skipping screen copy on iOS; use system screenshot instead)
 size_t    ui_clipboard_copy(char *buf, size_t maxlen);

@@ -294,7 +294,7 @@ static bool sim_parse_args(int argc, char *argv[])
 
         case 'k':
             check_arg();
-            load_saved_keymap(arg);
+            sim_keymap = arg;   // Loaded once the runtime is ready
             break;
 
         case 'l':

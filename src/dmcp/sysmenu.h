@@ -82,6 +82,9 @@ bool                  save_system_state(void *);
 bool                  save_system_state();
 bool                  save_system_state_silent();
 bool                  load_saved_keymap(cstring name = nullptr);
+#if SIMULATOR
+extern cstring        sim_keymap;     // Keymap given with -k
+#endif // SIMULATOR
 void                  power_off(bool offimg);
 void                  system_setup();
 void                  mark_dirty(uint row);

@@ -1,0 +1,7 @@
+SPDX-License-Identifier: GPL-3.0-only
+SPDX-FileCopyrightText: Copyright The WP43 and C47 Authors
+
+keyboard-r47.png is built by tools/gen-r47-keyboard.py from C47 artwork
+(https://gitlab.com/rpncalculators/c43): key caps, soft keys and footer from
+res/R47short.png, legends drawn with res/fonts/C47__StandardFont.ttf in the
+colours of res/c47_pre.css.

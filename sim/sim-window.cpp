@@ -710,6 +710,90 @@ struct mousemap
 };
 
 
+// Key codes sent by each key position, from a DMCP keymap.bin, 0 if unchanged
+static byte dmcp_keycodes[KEY_F6 + 1];
+
+
+static void load_dmcp_keymap(QString name)
+// ----------------------------------------------------------------------------
+//   Load the DMCP keymap.bin bundled for a keyboard layout, as DMCP would
+// ----------------------------------------------------------------------------
+//   A keymap.bin has a 4-byte magic number, a 16-byte name whose first four
+//   bytes are the keymap ID, then 45 key codes. The physical key for each of
+//   them is given by sysmap in keymap_utils/bin/keymap2layout.
+//   Entries 40 and 41 are not physical keys.
+{
+    static const byte magic[] = { 0xBD, 0xD1, 0x77, 0xD3 };
+    static const byte sysmap[] =
+    {
+        33, 34, 35, 36, 37,
+        28, 29, 30, 31, 32,
+        23, 24, 25, 26, 27,
+        18, 19, 20, 21, 22,
+        13, 14, 15, 16, 17,
+         8,  9, 10, 11, 12,
+         2,  3,  4,  5,  6,
+        39, 40, 41, 42, 43,
+        44, 13,  7,  1, 38
+    };
+    const int header = sizeof(magic) + 16;
+
+    memset(dmcp_keycodes, 0, sizeof(dmcp_keycodes));
+    QFile file(":/keymap/" + name + ".kmap");
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+
+    QByteArray data = file.readAll();
+    if (data.size() < header + int(sizeof(sysmap)) ||
+        memcmp(data.constData(), magic, sizeof(magic)))
+    {
+        record(sim_keys, "Invalid DMCP keymap for %s",
+               name.toUtf8().constData());
+        return;
+    }
+
+    for (uint i = 0; i < sizeof(sysmap); i++)
+    {
+        if (i == 40 || i == 41)
+            continue;
+        byte code = data[header + i];
+        if (code >= 1 && code <= KEY_F6)
+            dmcp_keycodes[sysmap[i]] = code;
+    }
+    record(sim_keys, "Loaded DMCP keymap %s",
+           data.mid(sizeof(magic), 16).constData());
+}
+
+
+static int keycode(int key)
+// ----------------------------------------------------------------------------
+//   Return the key code sent by the key at a given position
+// ----------------------------------------------------------------------------
+{
+    if (key > 0 && key < int(sizeof(dmcp_keycodes)) && dmcp_keycodes[key])
+        key = dmcp_keycodes[key];
+    return key;
+}
+
+
+static int keycode(mousemap *ptr)
+// ----------------------------------------------------------------------------
+//   Return the key code sent by a key on the simulated keyboard
+// ----------------------------------------------------------------------------
+{
+    return keycode(ptr->keynum);
+}
+
+
+int ui_key_code(int position)
+// ----------------------------------------------------------------------------
+//   Return the key code sent by a key position with the current DMCP keymap
+// ----------------------------------------------------------------------------
+{
+    return keycode(position);
+}
+
+
 static mousemap *findKey(qreal relx, qreal rely, qreal w, qreal h)
 // ----------------------------------------------------------------------------
 //   Find the key cap nearest to a press, so that no gap is a dead zone
@@ -809,7 +893,7 @@ void MainWindow::pushKey(int key)
     QRect rect(0, 0, 0, 0);
     for (mousemap *ptr = mouseMap; ptr->key; ptr++)
     {
-        if (ptr->keynum == key)
+        if (keycode(ptr) == key)
         {
             int w = ui.keyboard->width();
             int h = ui.keyboard->height();
@@ -903,6 +987,7 @@ void MainWindow::keyPressEvent(QKeyEvent * ev)
             "config/legacy.48k",
             "config/42style.48k",
             "config/true42.48k",
+            "config/r47.48k",
         };
 
         // Changing keymap while the calculator is running is not supported.
@@ -1094,8 +1179,8 @@ bool MainWindow::eventFilter(QObject * obj, QEvent * ev)
                                                 ui.keyboard->height()))
                     {
                         record(sim_keys, "  [%d] found at %d as %d",
-                               k, ptr - mouseMap, ptr->keynum);
-                        key_push(ptr->keynum);
+                               k, ptr - mouseMap, keycode(ptr));
+                        key_push(keycode(ptr));
 #ifdef ANDROID
                         android_haptic_tap();
 #endif
@@ -1128,9 +1213,9 @@ bool MainWindow::eventFilter(QObject * obj, QEvent * ev)
                                         ui.keyboard->height()))
             {
                 record(sim_keys, "Mouse coordinates found at %d as %d",
-                       ptr - mouseMap, ptr->keynum);
+                       ptr - mouseMap, keycode(ptr));
 
-                key_push(ptr->keynum);
+                key_push(keycode(ptr));
 #ifdef ANDROID
                 android_haptic_tap();
 #endif
@@ -1190,6 +1275,7 @@ void MainWindow::load_keymap(cstring keymapfile)
     QString path = QString::fromUtf8(keymapfile);
     auto apply = [path] {
         QFileInfo fi(path);
+        load_dmcp_keymap(fi.baseName());
         QString name = fi.baseName() + ".png";
         QString style = ("border-image: url(:/bitmap/" + name + ") "
                          "0 0 0 0 stretch stretch;");
@@ -2021,6 +2107,15 @@ void ui_load_keymap(cstring name)
 //   Change the visible keyboard layout
 // ----------------------------------------------------------------------------
 {
+}
+
+
+int ui_key_code(int position)
+// ----------------------------------------------------------------------------
+//   No DMCP keymap translation in the WASM build
+// ----------------------------------------------------------------------------
+{
+    return position;
 }
 
 #endif // WASM
